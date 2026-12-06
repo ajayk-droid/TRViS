@@ -165,9 +165,12 @@ public class SelectFileDialogTests : BaseUITest
 			$"Seeded SQLite '{StartHomePageObject.UITestSqliteFixtureFileName}' should appear as a card.");
 
 		fileItem.Click();
-		// Dialog dismisses on successful load. Generous wait because the load is
-		// async (Task.Run on the threadpool) plus the modal pop animation.
-		Thread.Sleep(1500);
+		// Dialog dismisses on successful load. The load is async (Task.Run on the
+		// threadpool) plus the modal pop animation; on a remote real device each
+		// Appium round-trip adds latency, so wait for the dismissal instead of a fixed sleep.
+		var dismissDeadline = DateTime.UtcNow.AddSeconds(20);
+		while (DateTime.UtcNow < dismissDeadline && dialog.IsFileListVisible())
+			Thread.Sleep(1000);
 
 		// FileList no longer findable ⇒ modal popped ⇒ load succeeded.
 		// FileList still findable ⇒ TryLoadFileAsync caught an exception, the
@@ -182,7 +185,7 @@ public class SelectFileDialogTests : BaseUITest
 		// _startHomePage.IsDisplayed() probe times out for 60 s waiting for a
 		// `Displayed=true` Title that never registers as such. Probing the
 		// SelectFile dialog instead is platform-uniform.
-		Assert.That(fileItem.Displayed, Is.False,
+		Assert.That(dialog.IsFileListVisible(), Is.False,
 			"After tapping the seeded SQLite card, the SelectFile dialog should dismiss. " +
 			"If the file list is still visible, the load failed — most likely LoaderSQL.CreateAsync " +
 			"threw inside the live MAUI runtime (open-flag / read-path issue), surfacing the " +
