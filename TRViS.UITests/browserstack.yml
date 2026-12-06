@@ -1,5 +1,5 @@
 # Credentials come from BROWSERSTACK_USERNAME / BROWSERSTACK_ACCESS_KEY (never commit them).
-app: bs://0a0436c36e5f319824471a6a670d62ad58871223
+app: bs://ec5b4c9e021898ae76977060601e4b61913ff827
 platforms:
   - platformName: android
     deviceName: Samsung Galaxy Tab A9 Plus
