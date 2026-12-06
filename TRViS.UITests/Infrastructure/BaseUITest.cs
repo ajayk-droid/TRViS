@@ -226,6 +226,9 @@ public abstract class BaseUITest
 					// An earlier test left the app in an unknown state: relaunch it
 					// cleanly and run this test instead of skipping it.
 					RestartAppInSharedSession();
+					// clearApp wiped SharedPreferences, so the privacy banner is
+					// back and the "accepted" flag no longer reflects the app.
+					PrivacyAcceptedInCurrentSession = false;
 					_priorTestFailedInFixture = false;
 				}
 				_currentTestName = testName;
