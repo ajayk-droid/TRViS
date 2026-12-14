@@ -7,7 +7,7 @@ platforms:
 parallelsPerPlatform: 1
 browserstackLocal: false
 projectName: trvis-regression
-buildName: trvis-full-suite
+buildName: trvis-nightly
 buildIdentifier: "regression-5"
 testObservability: true
 debug: true
