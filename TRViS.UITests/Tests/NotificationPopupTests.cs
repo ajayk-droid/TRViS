@@ -176,7 +176,9 @@ public class NotificationPopupTests : BaseUITest
 	private NotificationPopupPageObject InjectNotification(string deeplink)
 	{
 		var dialog = _startHomePage.OpenConnectServerDialog();
-		Assert.That(dialog.IsDisplayed(), Is.True, "Connect dialog should open.");
+		// Wait for the dialog to open before interacting with it.
+		Assert.That(dialog.PollDisplayed(AutomationIds.ConnectServer.Title, timeoutSeconds: 10), Is.True,
+			"Connect dialog should open.");
 
 		// Empty history → new-connection form shows directly; if a history list
 		// is showing (shared session leaked an entry), switch to the form.
@@ -185,6 +187,8 @@ public class NotificationPopupTests : BaseUITest
 
 		dialog.TypeUrl(deeplink);
 		dialog.ConnectButton.Click();
+		// The dialog dismisses immediately after Connect is tapped; do NOT call
+		// dialog.IsDisplayed() here — it waits 30 s for a dialog that is already gone.
 
 		return new NotificationPopupPageObject(Driver);
 	}

@@ -228,13 +228,17 @@ public class NotificationBannerTests : BaseUITest
 	private void SubmitDeeplink(string deeplink)
 	{
 		var dialog = _startHomePage.OpenConnectServerDialog();
-		Assert.That(dialog.IsDisplayed(), Is.True, "Connect dialog should open.");
+		// Wait for the dialog to open before interacting with it.
+		Assert.That(dialog.PollDisplayed(AutomationIds.ConnectServer.Title, timeoutSeconds: 10), Is.True,
+			"Connect dialog should open.");
 
 		if (!dialog.IsNewConnectionFormVisible())
 			dialog.OpenNewConnectionForm();
 
 		dialog.TypeUrl(deeplink);
 		dialog.ConnectButton.Click();
+		// The dialog dismisses immediately after Connect is tapped; do NOT call
+		// dialog.IsDisplayed() here — it waits 30 s for a dialog that is already gone.
 	}
 
 

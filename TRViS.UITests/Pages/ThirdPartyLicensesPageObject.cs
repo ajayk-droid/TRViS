@@ -13,19 +13,13 @@ public class ThirdPartyLicensesPageObject : PageObject
 	// Visible only when hosted as a modal (StartHomePage footer link). The
 	// flyout entry was removed once Home gained the footer link, so this is
 	// now the only way TPL is reached.
-	public AppiumElement ModalCloseButton => WaitForElement(AutomationIds.ThirdParty.ModalCloseButton);
+	// Use a generous timeout: on Android the ModalCloseHeader's IsVisible
+	// toggle (set in code-behind) may not propagate to the accessibility tree
+	// until after the CollectionView's first layout pass completes.
+	public AppiumElement ModalCloseButton => WaitForElement(AutomationIds.ThirdParty.ModalCloseButton, TimeSpan.FromSeconds(60));
 
 	public bool IsDisplayed()
-	{
-		try
-		{
-			return LicenseList.Displayed;
-		}
-		catch (OpenQA.Selenium.NoSuchElementException)
-		{
-			return false;
-		}
-	}
+		=> PollDisplayed(AutomationIds.ThirdParty.LicenseList, timeoutSeconds: 30);
 
 	/// <summary>
 	/// Taps the modal close (X) icon and waits until the license list is gone,
