@@ -23,7 +23,7 @@ public class StartHomePageObject : PageObject
 	// is dismissing back to this page.
 	public AppiumElement ConnectServerButton => WaitForElement(AutomationIds.StartHome.ConnectServerButton);
 	public AppiumElement SelectFileButton => FindByAutomationId(AutomationIds.StartHome.SelectFileButton);
-	public AppiumElement LoadDemoButton => WaitForElement(AutomationIds.StartHome.LoadDemoButton);
+	public AppiumElement LoadDemoButton => FindByAutomationId(AutomationIds.StartHome.LoadDemoButton);
 
 	// Start mode — privacy / footer.
 	public AppiumElement PrivacyReconfirmBanner => FindByAutomationId(AutomationIds.StartHome.PrivacyReconfirmBanner);
@@ -258,6 +258,12 @@ public class StartHomePageObject : PageObject
 	/// </summary>
 	public void LoadSample()
 	{
+		// Wait for LoadDemoButton to appear in the accessibility tree before
+		// clicking. On Android the button can sit at the very bottom edge of
+		// the screen (Displayed=false) even though it is in the tree and
+		// clickable, so we poll FindElements (no Displayed check) rather than
+		// WaitForElement (which requires Displayed=true).
+		WaitForLoadDemoButtonInTree();
 		LoadDemoButton.Click();
 
 		if (IsWorkGroupListVisible(timeoutSeconds: 12))
@@ -268,6 +274,34 @@ public class StartHomePageObject : PageObject
 			LoadDemoButton.Click();
 			IsWorkGroupListVisible(timeoutSeconds: 12);
 		}
+	}
+
+	/// <summary>
+	/// Polls until LoadDemoButton appears in the accessibility tree (regardless
+	/// of Displayed state). On Android the button can be at the screen edge
+	/// where Displayed=false even though it is present and clickable.
+	/// </summary>
+	private void WaitForLoadDemoButtonInTree(double timeoutSeconds = 30)
+	{
+		var locator = AutomationIdLocator(AutomationIds.StartHome.LoadDemoButton);
+		var deadline = DateTime.UtcNow.AddSeconds(timeoutSeconds);
+		Driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+		try
+		{
+			while (DateTime.UtcNow < deadline)
+			{
+				var elements = Driver.FindElements(locator);
+				if (elements.Count > 0)
+					return;
+				Thread.Sleep(200);
+			}
+		}
+		finally
+		{
+			Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(10);
+		}
+		throw new OpenQA.Selenium.WebDriverTimeoutException(
+			$"LoadDemoButton did not appear in the accessibility tree within {timeoutSeconds} s.");
 	}
 
 	/// <summary>
