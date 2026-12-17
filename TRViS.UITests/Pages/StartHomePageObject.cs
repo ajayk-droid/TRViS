@@ -83,9 +83,6 @@ public class StartHomePageObject : PageObject
 	public AppiumElement TestSeedHorizontalTimetableButton => FindByAutomationId(AutomationIds.StartHome.TestSeedHorizontalTimetableButton);
 	public AppiumElement TestSeedSqliteButton => FindByAutomationId(AutomationIds.StartHome.TestSeedSqliteButton);
 	public AppiumElement TestClearTimetablesButton => FindByAutomationId(AutomationIds.StartHome.TestClearTimetablesButton);
-	// Use FindByAutomationId (no Displayed check): on Android the button can
-	// have Displayed=false in the accessibility tree even though it is present
-	// and clickable. WaitForElement requires Displayed=true and times out.
 	public AppiumElement TestSeedSampleFilesButton => FindByAutomationId(AutomationIds.StartHome.TestSeedSampleFilesButton);
 	public AppiumElement TestClearSampleFilesButton => FindByAutomationId(AutomationIds.StartHome.TestClearSampleFilesButton);
 	public AppiumElement TestSetupBrowseFallbackButton => FindByAutomationId(AutomationIds.StartHome.TestSetupBrowseFallbackButton);
@@ -261,12 +258,6 @@ public class StartHomePageObject : PageObject
 	/// </summary>
 	public void LoadSample()
 	{
-		// Wait for LoadDemoButton to appear in the accessibility tree before
-		// clicking. On Android the button can sit at the very bottom edge of
-		// the screen (Displayed=false) even though it is in the tree and
-		// clickable, so we poll FindElements (no Displayed check) rather than
-		// WaitForElement (which requires Displayed=true).
-		WaitForLoadDemoButtonInTree();
 		LoadDemoButton.Click();
 
 		if (IsWorkGroupListVisible(timeoutSeconds: 12))
@@ -278,44 +269,6 @@ public class StartHomePageObject : PageObject
 			IsWorkGroupListVisible(timeoutSeconds: 12);
 		}
 	}
-
-	/// <summary>
-	/// Polls until an element with the given AutomationId appears in the
-	/// accessibility tree (regardless of Displayed state). On Android footer
-	/// buttons can sit below the visible screen area (Displayed=false) even
-	/// though they are in the tree and clickable. WaitForElement requires
-	/// Displayed=true and times out in that case.
-	/// </summary>
-	private AppiumElement WaitForElementInTree(string automationId, double timeoutSeconds = 30)
-	{
-		var locator = AutomationIdLocator(automationId);
-		var deadline = DateTime.UtcNow.AddSeconds(timeoutSeconds);
-		Driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
-		try
-		{
-			while (DateTime.UtcNow < deadline)
-			{
-				var elements = Driver.FindElements(locator);
-				if (elements.Count > 0)
-					return (AppiumElement)elements[0];
-				Thread.Sleep(200);
-			}
-		}
-		finally
-		{
-			Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(10);
-		}
-		throw new OpenQA.Selenium.WebDriverTimeoutException(
-			$"Element '{automationId}' did not appear in the accessibility tree within {timeoutSeconds} s.");
-	}
-
-	/// <summary>
-	/// Polls until LoadDemoButton appears in the accessibility tree (regardless
-	/// of Displayed state). On Android the button can be at the screen edge
-	/// where Displayed=false even though it is present and clickable.
-	/// </summary>
-	private void WaitForLoadDemoButtonInTree(double timeoutSeconds = 30)
-		=> WaitForElementInTree(AutomationIds.StartHome.LoadDemoButton, timeoutSeconds);
 
 	/// <summary>
 	/// Taps "Connect to Server" and returns the dialog's page object.
@@ -365,25 +318,8 @@ public class StartHomePageObject : PageObject
 	/// </summary>
 	public ThirdPartyLicensesPageObject OpenThirdPartyLicenses()
 	{
-		// On Android the footer ThirdPartyLicensesButton can sit below the
-		// visible screen area. Scroll to it first so the click lands on the
-		// element rather than off-screen, then wait for the modal to open.
-		if (IsAndroid)
-		{
-			try
-			{
-				Driver.FindElement(MobileBy.AndroidUIAutomator(
-					$"new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(" +
-					$"new UiSelector().resourceId(\"{Config.AppiumConfig.AppPackage}:id/{AutomationIds.StartHome.ThirdPartyLicensesButton}\"))"));
-			}
-			catch { /* element may already be visible */ }
-		}
-		WaitForElementInTree(AutomationIds.StartHome.ThirdPartyLicensesButton).Click();
-		// Wait for the modal to open before returning so callers can immediately
-		// interact with the page object.
-		var tpl = new ThirdPartyLicensesPageObject(Driver);
-		WaitForElement(AutomationIds.ThirdParty.LicenseList, TimeSpan.FromSeconds(30));
-		return tpl;
+		WaitForElement(AutomationIds.StartHome.ThirdPartyLicensesButton, TimeSpan.FromSeconds(30)).Click();
+		return new ThirdPartyLicensesPageObject(Driver);
 	}
 
 	/// <summary>
@@ -526,9 +462,7 @@ public class StartHomePageObject : PageObject
 			var deadline = DateTime.UtcNow.AddSeconds(10);
 			while (DateTime.UtcNow < deadline)
 			{
-				// Use the disconnect seam (sets IsServerConnectionLost=true),
-				// not the connected seam (which navigates to DTAC).
-				var button = TryFindAutomationId(AutomationIds.StartHome.TestSimulateWebSocketDisconnectButton);
+				var button = TryFindAutomationId(AutomationIds.StartHome.TestSimulateWebSocketConnectedButton);
 				if (button is not null)
 				{
 					button.Click();
@@ -675,13 +609,7 @@ public class StartHomePageObject : PageObject
 	/// (root JSON + sub-folder containing another JSON) into TimetableFileDirectory
 	/// so drill-down / file-load tests have something to assert against.
 	/// </summary>
-	public void SeedSampleFilesForTesting()
-	{
-		// Wait for the button to appear in the tree (no Displayed check): on
-		// Android the button can have Displayed=false even though it is present
-		// and clickable (e.g. when privacy hasn't been accepted yet).
-		WaitForElementInTree(AutomationIds.StartHome.TestSeedSampleFilesButton).Click();
-	}
+	public void SeedSampleFilesForTesting() => TestSeedSampleFilesButton.Click();
 
 	/// <summary>
 	/// Taps the UI_TEST-only clear-sample-files button. Wipes

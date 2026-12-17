@@ -429,33 +429,11 @@ public class AppShellPage : PageObject
 	{
 		DismissAndroidImmersiveOverlayIfPresent();
 		if (_isWindows)
-		{
 			NavigateViaKeyboard("Settings");
-		}
 		else
 		{
-			// Retry once: on Android the flyout can open but the Settings item
-			// may not be in the accessibility tree on the first attempt (the
-			// DrawerLayout animation hasn't finished populating the tree).
-			// A second OpenFlyout + WaitForFlyoutItem resolves it reliably.
-			for (int attempt = 0; attempt < 2; attempt++)
-			{
-				OpenFlyout();
-				try
-				{
-					WaitForFlyoutItem(AutomationIds.Shell.Flyout.Settings, "Settings").Click();
-					break; // success
-				}
-				catch (WebDriverTimeoutException) when (attempt == 0)
-				{
-					// First attempt timed out — close the flyout (if open) and retry.
-					NUnit.Framework.TestContext.Out.WriteLine(
-						"[NavigateToSettings] First WaitForFlyoutItem attempt timed out; retrying.");
-					// Dismiss the flyout by pressing Back before the second OpenFlyout.
-					try { Driver.Navigate().Back(); } catch { }
-					Thread.Sleep(500);
-				}
-			}
+			OpenFlyout();
+			WaitForFlyoutItem(AutomationIds.Shell.Flyout.Settings, "Settings").Click();
 		}
 		return new EasterEggPageObject(Driver);
 	}
