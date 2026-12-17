@@ -83,7 +83,10 @@ public class StartHomePageObject : PageObject
 	public AppiumElement TestSeedHorizontalTimetableButton => FindByAutomationId(AutomationIds.StartHome.TestSeedHorizontalTimetableButton);
 	public AppiumElement TestSeedSqliteButton => FindByAutomationId(AutomationIds.StartHome.TestSeedSqliteButton);
 	public AppiumElement TestClearTimetablesButton => FindByAutomationId(AutomationIds.StartHome.TestClearTimetablesButton);
-	public AppiumElement TestSeedSampleFilesButton => WaitForElement(AutomationIds.StartHome.TestSeedSampleFilesButton);
+	// Use FindByAutomationId (no Displayed check): on Android the button can
+	// have Displayed=false in the accessibility tree even though it is present
+	// and clickable. WaitForElement requires Displayed=true and times out.
+	public AppiumElement TestSeedSampleFilesButton => FindByAutomationId(AutomationIds.StartHome.TestSeedSampleFilesButton);
 	public AppiumElement TestClearSampleFilesButton => FindByAutomationId(AutomationIds.StartHome.TestClearSampleFilesButton);
 	public AppiumElement TestSetupBrowseFallbackButton => FindByAutomationId(AutomationIds.StartHome.TestSetupBrowseFallbackButton);
 	public AppiumElement TestSeedNextTrainSelectionButton => FindByAutomationId(AutomationIds.StartHome.TestSeedNextTrainSelectionButton);
@@ -672,7 +675,13 @@ public class StartHomePageObject : PageObject
 	/// (root JSON + sub-folder containing another JSON) into TimetableFileDirectory
 	/// so drill-down / file-load tests have something to assert against.
 	/// </summary>
-	public void SeedSampleFilesForTesting() => TestSeedSampleFilesButton.Click();
+	public void SeedSampleFilesForTesting()
+	{
+		// Wait for the button to appear in the tree (no Displayed check): on
+		// Android the button can have Displayed=false even though it is present
+		// and clickable (e.g. when privacy hasn't been accepted yet).
+		WaitForElementInTree(AutomationIds.StartHome.TestSeedSampleFilesButton).Click();
+	}
 
 	/// <summary>
 	/// Taps the UI_TEST-only clear-sample-files button. Wipes
