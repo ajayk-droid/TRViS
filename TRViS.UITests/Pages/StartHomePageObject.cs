@@ -277,13 +277,15 @@ public class StartHomePageObject : PageObject
 	}
 
 	/// <summary>
-	/// Polls until LoadDemoButton appears in the accessibility tree (regardless
-	/// of Displayed state). On Android the button can be at the screen edge
-	/// where Displayed=false even though it is present and clickable.
+	/// Polls until an element with the given AutomationId appears in the
+	/// accessibility tree (regardless of Displayed state). On Android footer
+	/// buttons can sit below the visible screen area (Displayed=false) even
+	/// though they are in the tree and clickable. WaitForElement requires
+	/// Displayed=true and times out in that case.
 	/// </summary>
-	private void WaitForLoadDemoButtonInTree(double timeoutSeconds = 30)
+	private AppiumElement WaitForElementInTree(string automationId, double timeoutSeconds = 30)
 	{
-		var locator = AutomationIdLocator(AutomationIds.StartHome.LoadDemoButton);
+		var locator = AutomationIdLocator(automationId);
 		var deadline = DateTime.UtcNow.AddSeconds(timeoutSeconds);
 		Driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
 		try
@@ -292,7 +294,7 @@ public class StartHomePageObject : PageObject
 			{
 				var elements = Driver.FindElements(locator);
 				if (elements.Count > 0)
-					return;
+					return (AppiumElement)elements[0];
 				Thread.Sleep(200);
 			}
 		}
@@ -301,8 +303,16 @@ public class StartHomePageObject : PageObject
 			Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(10);
 		}
 		throw new OpenQA.Selenium.WebDriverTimeoutException(
-			$"LoadDemoButton did not appear in the accessibility tree within {timeoutSeconds} s.");
+			$"Element '{automationId}' did not appear in the accessibility tree within {timeoutSeconds} s.");
 	}
+
+	/// <summary>
+	/// Polls until LoadDemoButton appears in the accessibility tree (regardless
+	/// of Displayed state). On Android the button can be at the screen edge
+	/// where Displayed=false even though it is present and clickable.
+	/// </summary>
+	private void WaitForLoadDemoButtonInTree(double timeoutSeconds = 30)
+		=> WaitForElementInTree(AutomationIds.StartHome.LoadDemoButton, timeoutSeconds);
 
 	/// <summary>
 	/// Taps "Connect to Server" and returns the dialog's page object.
@@ -352,8 +362,25 @@ public class StartHomePageObject : PageObject
 	/// </summary>
 	public ThirdPartyLicensesPageObject OpenThirdPartyLicenses()
 	{
-		WaitForElement(AutomationIds.StartHome.ThirdPartyLicensesButton, TimeSpan.FromSeconds(30)).Click();
-		return new ThirdPartyLicensesPageObject(Driver);
+		// On Android the footer ThirdPartyLicensesButton can sit below the
+		// visible screen area. Scroll to it first so the click lands on the
+		// element rather than off-screen, then wait for the modal to open.
+		if (IsAndroid)
+		{
+			try
+			{
+				Driver.FindElement(MobileBy.AndroidUIAutomator(
+					$"new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(" +
+					$"new UiSelector().resourceId(\"{Config.AppiumConfig.AppPackage}:id/{AutomationIds.StartHome.ThirdPartyLicensesButton}\"))"));
+			}
+			catch { /* element may already be visible */ }
+		}
+		WaitForElementInTree(AutomationIds.StartHome.ThirdPartyLicensesButton).Click();
+		// Wait for the modal to open before returning so callers can immediately
+		// interact with the page object.
+		var tpl = new ThirdPartyLicensesPageObject(Driver);
+		WaitForElement(AutomationIds.ThirdParty.LicenseList, TimeSpan.FromSeconds(30));
+		return tpl;
 	}
 
 	/// <summary>

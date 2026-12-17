@@ -27,7 +27,36 @@ public class ThirdPartyLicensesPageObject : PageObject
 	/// </summary>
 	public StartHomePageObject CloseModal()
 	{
-		ModalCloseButton.Click();
+		// Poll for ModalCloseButton to appear in the accessibility tree before
+		// clicking. On Android the ModalCloseHeader.IsVisible toggle (set in
+		// code-behind) may not propagate to the accessibility tree immediately
+		// after the modal opens, so FindByAutomationId can throw NoSuchElement
+		// if called too soon.
+		var locator = AutomationIdLocator(AutomationIds.ThirdParty.ModalCloseButton);
+		var deadline = DateTime.UtcNow.AddSeconds(30);
+		Driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+		AppiumElement? closeButton = null;
+		try
+		{
+			while (DateTime.UtcNow < deadline)
+			{
+				var elements = Driver.FindElements(locator);
+				if (elements.Count > 0)
+				{
+					closeButton = (AppiumElement)elements[0];
+					break;
+				}
+				Thread.Sleep(200);
+			}
+		}
+		finally
+		{
+			Driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(10);
+		}
+		if (closeButton is null)
+			throw new OpenQA.Selenium.WebDriverTimeoutException(
+				"ModalCloseButton did not appear in the accessibility tree within 30 s.");
+		closeButton.Click();
 		new WebDriverWait(Driver, TimeSpan.FromSeconds(10))
 			.Until(d => d.FindElements(AutomationIdLocator(AutomationIds.ThirdParty.LicenseList)).Count == 0);
 		return new StartHomePageObject(Driver);
