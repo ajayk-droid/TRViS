@@ -199,7 +199,7 @@ public class DTACViewHostPageObject : PageObject
 		=> FindCustomControl(AutomationIds.DTAC.LocationServiceButton, "\uE0C8", "ON", "OFF");
 
 	public AppiumElement OpenCloseButton => FindByAutomationId(AutomationIds.DTAC.OpenCloseButton);
-	public AppiumElement TimetableScrollView => FindByAutomationId(AutomationIds.DTAC.TimetableScrollView);
+	public AppiumElement TimetableScrollView => WaitForElement(AutomationIds.DTAC.TimetableScrollView);
 	public AppiumElement VerticalTimetableView => FindByAutomationId(AutomationIds.DTAC.VerticalTimetableView);
 	public AppiumElement NextTrainButton => WaitForElement(AutomationIds.DTAC.NextTrainButton);
 

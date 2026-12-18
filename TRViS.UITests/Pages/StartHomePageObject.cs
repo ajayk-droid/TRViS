@@ -23,7 +23,7 @@ public class StartHomePageObject : PageObject
 	// is dismissing back to this page.
 	public AppiumElement ConnectServerButton => WaitForElement(AutomationIds.StartHome.ConnectServerButton);
 	public AppiumElement SelectFileButton => FindByAutomationId(AutomationIds.StartHome.SelectFileButton);
-	public AppiumElement LoadDemoButton => FindByAutomationId(AutomationIds.StartHome.LoadDemoButton);
+	public AppiumElement LoadDemoButton => WaitForElement(AutomationIds.StartHome.LoadDemoButton);
 
 	// Start mode — privacy / footer.
 	public AppiumElement PrivacyReconfirmBanner => FindByAutomationId(AutomationIds.StartHome.PrivacyReconfirmBanner);
