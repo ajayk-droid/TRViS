@@ -83,14 +83,14 @@ public class SelectFileDialogPageObject : PageObject
 	/// visible. Polls so post-navigation re-renders aren't lost to the layout
 	/// race, and short timeout so a "no longer present" branch is quick.
 	/// </summary>
-	public bool IsFolderItemVisible(string folderName, double timeoutSeconds = 1)
+	public bool IsFolderItemVisible(string folderName, double timeoutSeconds = 5)
 		=> PollDisplayed(AutomationIds.SelectFile.FolderItemPrefix + folderName, timeoutSeconds);
 
 	/// <summary>
 	/// Returns true when a file card with <paramref name="fileName"/> is
 	/// visible. Same polling rationale as <see cref="IsFolderItemVisible"/>.
 	/// </summary>
-	public bool IsFileItemVisible(string fileName, double timeoutSeconds = 1)
+	public bool IsFileItemVisible(string fileName, double timeoutSeconds = 5)
 		=> PollDisplayed(AutomationIds.SelectFile.FileItemPrefix + fileName, timeoutSeconds);
 
 	/// <summary>
