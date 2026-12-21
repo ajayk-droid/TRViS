@@ -290,6 +290,13 @@ public abstract class BaseUITest
 		TryExecuteScript("mobile: clearApp",
 			new Dictionary<string, object> { { "appId", AppPackage } });
 
+		// clearApp wipes SharedPreferences, so the privacy-policy acceptance is gone
+		// and the reconfirm banner is back (Start-mode buttons disabled / LoadDemo
+		// hidden). Reset the session flag, otherwise AcceptPrivacyPolicyIfNeeded
+		// fast-paths out and every later test in the shared session runs against the
+		// un-accepted app.
+		PrivacyAcceptedInCurrentSession = false;
+
 		// Activate (launch the cleared app via its launcher activity).
 		Driver.ExecuteScript("mobile: activateApp",
 			new Dictionary<string, object> { { "appId", AppPackage } });

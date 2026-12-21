@@ -377,6 +377,12 @@ public class AppShellPage : PageObject
 		if (PollDisplayed(AutomationIds.StartHome.Title, timeoutSeconds: 10))
 			return new StartHomePageObject(Driver);
 
+		// StartHome in Home mode (a loader/Work is committed): the Hero Title is
+		// hidden but HomeBody is on screen, so we are already on StartHome. Without
+		// this the flyout path below is taken and times out in WaitForFlyoutItem.
+		if (PollDisplayed(AutomationIds.StartHome.HomeBody, timeoutSeconds: 1))
+			return new StartHomePageObject(Driver);
+
 		var seamLocator = AutomationIdLocator(AutomationIds.DTAC.TestNavigateHomeButton);
 		Driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
 		try
